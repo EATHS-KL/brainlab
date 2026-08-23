@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brain Lab: Prediction vs Reality</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f8;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-light: #666666;
+            --primary: #4A90E2;
+            --success: #2ECC71;
+            --danger: #E74C3C;
+            --warning: #F39C12;
+            --purple: #9B59B6;
+            --border: #e0e0e0;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+        }
+        h1 { text-align: center; color: var(--primary); }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn {
+            flex: 1; padding: 10px; border: none; background: var(--card-bg);
+            border-radius: 8px; cursor: pointer; font-weight: bold; color: var(--text-light);
+            border: 1px solid var(--border); transition: 0.3s;
+        }
+        .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .section { display: none; background: var(--card-bg); padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .section.active { display: block; }
+        label { display: block; margin-top: 15px; font-weight: bold; font-size: 14px;}
+        input, textarea, select {
+            width: 100%; padding: 10px; margin-top: 5px; border: 1px solid var(--border);
+            border-radius: 6px; box-sizing: border-box; font-family: inherit;
+        }
+        button.action-btn {
+            width: 100%; padding: 12px; margin-top: 20px; background: var(--primary);
+            color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold;
+        }
+        button.action-btn:hover { filter: brightness(0.9); }
+        
+        button.delete-btn {
+            padding: 10px 15px; margin-top: 10px; background: var(--danger);
+            color: white; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; font-weight: bold;
+        }
+        button.delete-btn:hover { background: #C0392B; }
+        .btn-group { display: flex; gap: 10px; }
+
+        .card { border: 1px solid var(--border); padding: 15px; border-radius: 8px; margin-top: 15px; background: #fafafa;}
+        .stats-box { display: flex; justify-content: space-between; margin-bottom: 20px; text-align: center;}
+        .stat { flex: 1; padding: 10px; background: #eef2f5; margin: 0 5px; border-radius: 8px; }
+        .stat h2 { margin: 0; color: var(--primary); font-size: 24px;}
+        .stat p { margin: 5px 0 0 0; font-size: 12px; color: var(--text-light);}
+        #ai-result { margin-top: 15px; padding: 15px; background: #e8f4fd; border-radius: 8px; font-size: 14px; line-height: 1.5; display: none;}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🧠 Brain Lab</h1>
+    
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('new-entry')">New Entry</button>
+        <button class="tab-btn" onclick="showTab('reality-check')">Reality Check</button>
+        <button class="tab-btn" onclick="showTab('dashboard')">Dashboard</button>
+    </div>
+
+    <!-- TAB 1: NEW ENTRY -->
+    <div id="new-entry" class="section active">
+        <h3>Record a Prediction</h3>
+        <label>What is your brain predicting? (The Fear)</label>
+        <textarea id="pred-text" rows="3" placeholder="e.g., The client will hate the work..."></textarea>
+        
+        <label>Probability of happening (0-100%)</label>
+        <input type="number" id="pred-prob" min="0" max="100" placeholder="90">
+
+        <label>Inner Signal (How alive/connected do you feel? 1-10)</label>
+        <input type="number" id="pred-signal" min="1" max="10" placeholder="5">
+
+        <label>What are you doing right now?</label>
+        <input type="text" id="pred-activity" placeholder="e.g., Scrolling, Working, Overthinking">
+
+        <button class="action-btn" onclick="saveEntry()">Save Prediction</button>
+    </div>
+
+    <!-- TAB 2: REALITY CHECK -->
+    <div id="reality-check" class="section">
+        <h3>Pending Reality Checks</h3>
+        <div id="pending-list"></div>
+    </div>
+
+    <!-- TAB 3: DASHBOARD, AI & BACKUP -->
+    <div id="dashboard" class="section">
+        <h3>The Fear Graveyard 🪦</h3>
+        <div class="stats-box">
+            <div class="stat"><h2 id="stat-total">0</h2><p>Total Fears</p></div>
+            <div class="stat"><h2 id="stat-false">0</h2><p>Never Happened</p></div>
+            <div class="stat"><h2 id="stat-rate">0%</h2><p>Illusion Rate</p></div>
+        </div>
+        
+        <!-- NEW: LIST OF COMPLETED FEARS -->
+        <div id="completed-list"></div>
+
+        <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+        
+        <h3>🤖 Brain Detective (AI)</h3>
+        <p style="font-size: 12px; color: var(--text-light);">Your API key is safely saved in your browser.</p>
+        <input type="password" id="api-key" placeholder="Paste your Google Gemini API Key here...">
+        <button class="action-btn" style="background: var(--success);" onclick="runAI()">Run AI Analysis</button>
+        
+        <div id="ai-result"></div>
+
+        <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+
+        <!-- BACKUP, RESTORE & RESET SECTION -->
+        <h3>💾 Data Management</h3>
+        <p style="font-size: 12px; color: var(--text-light);">Download backup, restore, or wipe everything clean.</p>
+        <div class="btn-group">
+            <button class="action-btn" style="background: var(--purple); flex: 1;" onclick="exportData()">Backup ⬇️</button>
+            <input type="file" id="import-file" style="display:none" accept=".json" onchange="importData(event)">
+            <button class="action-btn" style="background: var(--warning); flex: 1;" onclick="document.getElementById('import-file').click()">Restore ⬆️</button>
+        </div>
+        
+        <!-- NEW: RESET BUTTON -->
+        <button class="delete-btn" style="width: 100%; margin-top: 15px;" onclick="clearAllData()">Reset All Data (Start Fresh) ⚠️</button>
+    </div>
+</div>
+
+<script>
+    let entries = JSON.parse(localStorage.getItem('brainLabData')) || [];
+
+    window.onload = function() {
+        const savedKey = localStorage.getItem('brainLabApiKey');
+        if(savedKey) {
+            document.getElementById('api-key').value = savedKey;
+        }
+    };
+
+    function showTab(tabId) {
+        document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        event.target.classList.add('active');
+        if(tabId === 'reality-check') renderPending();
+        if(tabId === 'dashboard') updateDashboard();
+    }
+
+    function saveEntry() {
+        const text = document.getElementById('pred-text').value;
+        const prob = document.getElementById('pred-prob').value;
+        const signal = document.getElementById('pred-signal').value;
+        const activity = document.getElementById('pred-activity').value;
+
+        if(!text || !prob) return alert("Please fill prediction and probability!");
+
+        entries.push({
+            id: Date.now(),
+            date: new Date().toLocaleDateString(),
+            prediction: text,
+            probability: prob,
+            signal: signal,
+            activity: activity,
+            realityText: null,
+            didHappen: null
+        });
+        
+        localStorage.setItem('brainLabData', JSON.stringify(entries));
+        alert("Saved to Brain Lab!");
+        
+        document.getElementById('pred-text').value = '';
+        document.getElementById('pred-prob').value = '';
+        document.getElementById('pred-signal').value = '';
+        document.getElementById('pred-activity').value = '';
+    }
+
+    function renderPending() {
+        const pending = entries.filter(e => e.didHappen === null);
+        const container = document.getElementById('pending-list');
+        container.innerHTML = '';
+
+        if(pending.length === 0) {
+            container.innerHTML = '<p style="color: grey;">No pending checks! You are all caught up.</p>';
+            return;
+        }
+
+        pending.forEach(entry => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.innerHTML = `
+                <p><strong>Date:</strong> ${entry.date}</p>
+                <p><strong>Fear:</strong> ${entry.prediction} (${entry.probability}% chance)</p>
+                <label>Did it actually happen?</label>
+                <select id="happen-${entry.id}">
+                    <option value="no">No, it was a false alarm</option>
+                    <option value="yes">Yes, it happened</option>
+                </select>
+                <label>What is the reality?</label>
+                <input type="text" id="reality-${entry.id}" placeholder="e.g., Client loved it...">
+                
+                <div class="btn-group">
+                    <button class="action-btn" style="padding: 10px; margin-top: 10px; flex: 2;" onclick="updateReality(${entry.id})">Save Reality</button>
+                    <button class="delete-btn" style="flex: 1;" onclick="deleteEntry(${entry.id})">Delete 🗑️</button>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function updateReality(id) {
+        const happen = document.getElementById(`happen-${id}`).value;
+        const reality = document.getElementById(`reality-${id}`).value;
+        
+        const entry = entries.find(e => e.id === id);
+        entry.didHappen = happen;
+        entry.realityText = reality || "No reality text provided";
+        
+        localStorage.setItem('brainLabData', JSON.stringify(entries));
+        renderPending();
+        alert("Reality Updated!");
+    }
+
+    function deleteEntry(id) {
+        if(confirm("Are you sure you want to delete this entry?")) {
+            entries = entries.filter(e => e.id !== id);
+            localStorage.setItem('brainLabData', JSON.stringify(entries));
+            renderPending();
+            updateDashboard();
+        }
+    }
+
+    // NEW: MASTER RESET FUNCTION
+    function clearAllData() {
+        if(confirm("WARNING: Are you sure you want to delete ALL data? This will wipe your entire history and cannot be undone!")) {
+            entries = [];
+            localStorage.removeItem('brainLabData');
+            updateDashboard();
+            renderPending();
+            alert("App has been reset successfully. It's perfectly clean now!");
+        }
+    }
+
+    function updateDashboard() {
+        const completed = entries.filter(e => e.didHappen !== null);
+        const total = completed.length;
+        const falseAlarms = completed.filter(e => e.didHappen === 'no').length;
+        const rate = total === 0 ? 0 : Math.round((falseAlarms / total) * 100);
+
+        document.getElementById('stat-total').innerText = total;
+        document.getElementById('stat-false').innerText = falseAlarms;
+        document.getElementById('stat-rate').innerText = rate + '%';
+
+        // NEW: RENDER COMPLETED HISTORY IN DASHBOARD
+        const container = document.getElementById('completed-list');
+        container.innerHTML = '';
+        completed.forEach(entry => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            // Light green background if it didn't happen, light red if it did
+            div.style.backgroundColor = entry.didHappen === 'no' ? '#f4fbf6' : '#fcf4f4'; 
+            div.innerHTML = `
+                <p style="font-size: 12px; color: gray; margin: 0 0 5px 0;">${entry.date}</p>
+                <p style="margin: 0 0 5px 0;"><strong>Fear:</strong> ${entry.prediction}</p>
+                <p style="margin: 0 0 10px 0;"><strong>Reality:</strong> ${entry.realityText}</p>
+                <button class="delete-btn" style="padding: 5px 10px; font-size: 12px;" onclick="deleteEntry(${entry.id})">Delete from History 🗑️</button>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    async function runAI() {
+        const apiKey = document.getElementById('api-key').value;
+        const resultBox = document.getElementById('ai-result');
+        
+        if(!apiKey) return alert("Please enter your API Key first.");
+        localStorage.setItem('brainLabApiKey', apiKey);
+
+        if(entries.length < 3) return alert("Please add and complete at least 3 entries to find patterns.");
+
+        resultBox.style.display = 'block';
+        resultBox.innerHTML = '<i>Brain Detective is analyzing your data... Please wait.</i>';
+
+        const promptText = `
+        You are a mental health data analyst. Analyze the following JSON data of my predictions (fears) vs reality, and my daily inner connection signals (1-10). 
+        Identify patterns in my thinking. Be concise, kind, and direct. Tell me what triggers my fears and how accurate my brain is.
+        Data: ${JSON.stringify(entries)}
+        `;
+
+        try {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: promptText }] }]
+                })
+            });
+
+            const data = await response.json();
+            const aiText = data.candidates[0].content.parts[0].text;
+            
+            const formattedText = aiText.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            resultBox.innerHTML = `<strong>Insight:</strong><br><br>${formattedText}`;
+            
+        } catch (error) {
+            resultBox.innerHTML = '<span style="color: red;">Error: Could not connect to AI. Please check your API key and internet.</span>';
+        }
+    }
+
+    function exportData() {
+        const dataStr = localStorage.getItem('brainLabData');
+        if(!dataStr || dataStr === "[]") return alert("No data found to backup!");
+        
+        const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+        const exportFileDefaultName = 'brain_lab_backup.json';
+        
+        const linkElement = document.createElement('a');
+        linkElement.setAttribute('href', dataUri);
+        linkElement.setAttribute('download', exportFileDefaultName);
+        linkElement.click();
+    }
+
+    function importData(event) {
+        const file = event.target.files[0];
+        if(!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const importedData = JSON.parse(e.target.result);
+                if(Array.isArray(importedData)) {
+                    entries = importedData;
+                    localStorage.setItem('brainLabData', JSON.stringify(entries));
+                    updateDashboard();
+                    renderPending();
+                    alert("Data restored successfully! 🎉");
+                } else {
+                    alert("Invalid backup file. Make sure it's the right JSON file.");
+                }
+            } catch(err) {
+                alert("Error reading file.");
+            }
+        };
+        event.target.value = ''; 
+        reader.readAsText(file);
+    }
+</script>
+
+</body>
+</html>
